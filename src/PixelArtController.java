@@ -431,6 +431,7 @@ public class PixelArtController {
         PixelOps.flipHorizontal(layer);
         model.setLayer(model.getActiveLayer(), layer);
         model.saveCurrentFrames();
+        invalidateCanvasComposite();
         view.repaintCanvas();
     }
 
@@ -440,6 +441,7 @@ public class PixelArtController {
         PixelOps.flipVertical(layer);
         model.setLayer(model.getActiveLayer(), layer);
         model.saveCurrentFrames();
+        invalidateCanvasComposite();
         view.repaintCanvas();
     }
 
@@ -449,6 +451,7 @@ public class PixelArtController {
         PixelOps.blurGaussian(layer, radius);
         model.setLayer(model.getActiveLayer(), layer);
         model.saveCurrentFrames();
+        invalidateCanvasComposite();
         view.repaintCanvas();
     }
 
@@ -458,6 +461,7 @@ public class PixelArtController {
         PixelOps.blurMotion(layer, angle, amount);
         model.setLayer(model.getActiveLayer(), layer);
         model.saveCurrentFrames();
+        invalidateCanvasComposite();
         view.repaintCanvas();
     }
 
@@ -467,6 +471,7 @@ public class PixelArtController {
         PixelOps.ditherFloydSteinberg(layer, PixelConstants.CANVAS_BG);
         model.setLayer(model.getActiveLayer(), layer);
         model.saveCurrentFrames();
+        invalidateCanvasComposite();
         view.repaintCanvas();
     }
 
@@ -476,6 +481,7 @@ public class PixelArtController {
         PixelOps.ditherOrdered(layer, PixelConstants.CANVAS_BG);
         model.setLayer(model.getActiveLayer(), layer);
         model.saveCurrentFrames();
+        invalidateCanvasComposite();
         view.repaintCanvas();
     }
 
@@ -510,10 +516,12 @@ public class PixelArtController {
         view.repaintCanvas();
         view.repaintControls();
         repaintTimeline();
+        invalidateCanvasComposite();
     }
 
     public void applyAllCurrentFrames() {
         model.applyAllCurrentFrames();
+        invalidateCanvasComposite();
         view.repaintCanvas();
         view.repaintControls();
         repaintTimeline();
@@ -619,6 +627,7 @@ public class PixelArtController {
         clearUndoStacks();
         syncOtherLayersToActive(model.getCurrentFrameIndex()[model.getActiveLayer()]);
         model.applyAllCurrentFrames();
+        invalidateCanvasComposite();
         view.repaintCanvas();
         view.repaintControls();
         repaintTimeline();
@@ -630,6 +639,7 @@ public class PixelArtController {
 
     public void toggleLayerVisibility(int layer) {
         model.toggleLayerVisibility(layer);
+        invalidateCanvasComposite();
         view.repaintCanvas();
         view.repaintControls();
     }
@@ -643,6 +653,7 @@ public class PixelArtController {
             model.setActiveLayer(idx - 1);
         else if (model.getActiveLayer() == idx - 1)
             model.setActiveLayer(idx);
+        invalidateCanvasComposite();
         view.repaintControls();
         view.repaintCanvas();
     }
@@ -685,6 +696,7 @@ public class PixelArtController {
         model.stepFrame(delta);
         clearUndoStacks();
         model.applyAllCurrentFrames();
+        invalidateCanvasComposite();
         view.repaintCanvas();
         view.repaintControls();
         repaintTimeline();
@@ -696,6 +708,7 @@ public class PixelArtController {
         syncOtherLayersToActive(model.getCurrentFrameIndex()[model.getActiveLayer()]);
         clearUndoStacks();
         model.applyAllCurrentFrames();
+        invalidateCanvasComposite();
         view.repaintCanvas();
         view.repaintControls();
         repaintTimeline();
@@ -707,6 +720,7 @@ public class PixelArtController {
         clearUndoStacks();
         syncOtherLayersToActive(model.getCurrentFrameIndex()[model.getActiveLayer()]);
         model.applyAllCurrentFrames();
+        invalidateCanvasComposite();
         view.repaintCanvas();
         view.repaintControls();
         repaintTimeline();
@@ -718,6 +732,7 @@ public class PixelArtController {
         clearUndoStacks();
         syncOtherLayersToActive(model.getCurrentFrameIndex()[model.getActiveLayer()]);
         model.applyAllCurrentFrames();
+        invalidateCanvasComposite();
         view.repaintCanvas();
         view.repaintControls();
         repaintTimeline();
@@ -729,6 +744,7 @@ public class PixelArtController {
         clearUndoStacks();
         syncOtherLayersToActive(model.getCurrentFrameIndex()[model.getActiveLayer()]);
         model.applyAllCurrentFrames();
+        invalidateCanvasComposite();
         view.repaintCanvas();
         view.repaintControls();
         repaintTimeline();
@@ -739,6 +755,7 @@ public class PixelArtController {
         clearUndoStacks();
         syncOtherLayersToActive(model.getCurrentFrameIndex()[model.getActiveLayer()]);
         model.applyAllCurrentFrames();
+        invalidateCanvasComposite();
         view.repaintCanvas();
         view.repaintControls();
         repaintTimeline();
@@ -801,6 +818,7 @@ public class PixelArtController {
         }
         model.setCurrentFrameIndex(idx);
         model.applyAllCurrentFrames();
+        invalidateCanvasComposite();
         view.repaintCanvas();
         view.repaintControls();
         repaintTimeline();
@@ -885,6 +903,12 @@ public class PixelArtController {
     private int computeCellSizeForGrid(int grid) {
         int computed = 640 / grid;
         return Math.max(2, Math.min(256, computed));
+    }
+
+    private void invalidateCanvasComposite() {
+        if (canvas != null) {
+            canvas.invalidateComposite();
+        }
     }
 
     private int computeMaxCellSizeForScreen() {
