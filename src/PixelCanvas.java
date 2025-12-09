@@ -27,7 +27,7 @@ class PixelCanvas extends javax.swing.JPanel {
     private final Color[][][] layers;
     private final Deque<Color[][][]> undoStack = new ArrayDeque<>();
     private final Deque<Color[][][]> redoStack = new ArrayDeque<>();
-    private final int undoLimit = 30;
+    private final int undoLimit = 100;
     private final java.util.function.Consumer<Color> pickCallback;
     private final IntConsumer brushChangeCallback;
     private final Supplier<ToolMode> modeSupplier;

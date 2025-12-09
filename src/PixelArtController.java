@@ -12,7 +12,7 @@ public class PixelArtController {
     private PixelCanvas canvas;
     private final java.util.Deque<Color[][][]> undoStack = new java.util.ArrayDeque<>();
     private final java.util.Deque<Color[][][]> redoStack = new java.util.ArrayDeque<>();
-    private static final int UNDO_LIMIT = 30;
+    private static final int UNDO_LIMIT = 100;
     private ConsolePanel console;
     private ControlBar controlBar;
     private TopBar topBar;
@@ -884,6 +884,7 @@ public class PixelArtController {
         pushRedoSnapshot();
         Color[][][] prev = undoStack.pop();
         copyInto(model.getLayers(), prev);
+        invalidateCanvasComposite();
         view.repaintCanvas();
         view.repaintControls();
         repaintTimeline();
@@ -895,6 +896,7 @@ public class PixelArtController {
         pushUndoSnapshot();
         Color[][][] next = redoStack.pop();
         copyInto(model.getLayers(), next);
+        invalidateCanvasComposite();
         view.repaintCanvas();
         view.repaintControls();
         repaintTimeline();
