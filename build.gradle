@@ -1,0 +1,58 @@
+plugins {
+    id 'java'
+    id 'application'
+}
+
+group = 'com.pixelart'
+version = '1.0.0'
+
+java {
+    sourceCompatibility = JavaVersion.VERSION_21
+    targetCompatibility = JavaVersion.VERSION_21
+}
+
+sourceSets {
+    main {
+        java {
+            srcDir 'src'
+        }
+    }
+}
+
+repositories {
+    mavenCentral()
+}
+
+dependencies {
+    // LWJGL core
+    implementation 'org.lwjgl:lwjgl:3.3.3'
+
+    // OpenGL bindings
+    implementation 'org.lwjgl:lwjgl-opengl:3.3.3'
+
+    // GLFW for window/context management
+    implementation 'org.lwjgl:lwjgl-glfw:3.3.3'
+
+    // STB for image loading                                                                           
+    implementation 'org.lwjgl:lwjgl-stb:3.3.3'
+
+    // Platform-specific natives (Windows)
+    runtimeOnly 'org.lwjgl:lwjgl:3.3.3:natives-windows'
+    runtimeOnly 'org.lwjgl:lwjgl-opengl:3.3.3:natives-windows'
+    runtimeOnly 'org.lwjgl:lwjgl-glfw:3.3.3:natives-windows'
+    runtimeOnly 'org.lwjgl:lwjgl-stb:3.3.3:natives-windows'
+}
+
+application {
+    mainClass = 'OpenGLApplication'
+}
+
+jar {
+    manifest {
+        attributes 'Main-Class': 'OpenGLApplication'
+    }
+    duplicatesStrategy = DuplicatesStrategy.EXCLUDE
+    from {
+        configurations.runtimeClasspath.collect { it.isDirectory() ? it : zipTree(it) }
+    }
+}

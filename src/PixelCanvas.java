@@ -18,8 +18,7 @@ import java.util.function.IntSupplier;
 import java.util.function.Supplier;
 import java.util.function.UnaryOperator;
 
-
-class PixelCanvas extends javax.swing.JPanel {
+class PixelCanvas extends javax.swing.JPanel implements IPixelCanvas {
     private final int columns;
     private final int rows;
     private final int layerCount;
@@ -51,25 +50,24 @@ class PixelCanvas extends javax.swing.JPanel {
     private PixelOps.RotateState rotateState = null;
     private boolean rotateActive = false;
     private boolean stampUsesOwnColors = true;
-    private BufferedImage compositeImage;
-    private Rectangle dirtyRect = null;
+    private final IRenderingEngine renderingEngine;
 
     PixelCanvas(int columns, int rows, int cellSize, java.util.function.Consumer<Color> pickCallback,
-                IntConsumer brushChangeCallback, Supplier<ToolMode> modeSupplier,
-                Supplier<Color[][]> stampSupplier, Supplier<Color[][][]> onionSupplier,
-                IntSupplier activeLayerSupplier, int layerCount,
-                IntPredicate layerVisiblePredicate, java.util.function.BooleanSupplier panBlocker,
-                boolean stampSurface, Runnable undoListener) {
+            IntConsumer brushChangeCallback, Supplier<ToolMode> modeSupplier,
+            Supplier<Color[][]> stampSupplier, Supplier<Color[][][]> onionSupplier,
+            IntSupplier activeLayerSupplier, int layerCount,
+            IntPredicate layerVisiblePredicate, java.util.function.BooleanSupplier panBlocker,
+            boolean stampSurface, Runnable undoListener) {
         this(columns, rows, cellSize, pickCallback, brushChangeCallback, modeSupplier, stampSupplier, onionSupplier,
                 activeLayerSupplier, layerCount, layerVisiblePredicate, panBlocker, stampSurface, undoListener, null);
     }
 
     PixelCanvas(int columns, int rows, int cellSize, java.util.function.Consumer<Color> pickCallback,
-                IntConsumer brushChangeCallback, Supplier<ToolMode> modeSupplier,
-                Supplier<Color[][]> stampSupplier, Supplier<Color[][][]> onionSupplier,
-                IntSupplier activeLayerSupplier, int layerCount,
-                IntPredicate layerVisiblePredicate, java.util.function.BooleanSupplier panBlocker,
-                boolean stampSurface, Runnable undoListener, Color[][][] backingLayers) {
+            IntConsumer brushChangeCallback, Supplier<ToolMode> modeSupplier,
+            Supplier<Color[][]> stampSupplier, Supplier<Color[][][]> onionSupplier,
+            IntSupplier activeLayerSupplier, int layerCount,
+            IntPredicate layerVisiblePredicate, java.util.function.BooleanSupplier panBlocker,
+            boolean stampSurface, Runnable undoListener, Color[][][] backingLayers) {
         this.columns = columns;
         this.rows = rows;
         this.cellSize = cellSize;
@@ -86,12 +84,24 @@ class PixelCanvas extends javax.swing.JPanel {
         this.stampSurface = stampSurface;
         this.undoListener = undoListener;
         this.stampPristine = stampSurface;
+
+        // Use GPU rendering by default, fall back to CPU if GPU fails
+        IRenderingEngine gpuEngine = null;
+        try {
+            gpuEngine = new GPURenderingEngine(columns, rows, layerCount, layers, layerVisiblePredicate);
+            System.out.println("Pixel Art: Using GPU Rendering Engine (OpenGL)");
+        } catch (Exception e) {
+            System.out.println("GPU not available, using CPU rendering: " + e.getMessage());
+        }
+
+        this.renderingEngine = gpuEngine != null ? gpuEngine
+                : new CPURenderingEngine(columns, rows, layerCount, layers, layerVisiblePredicate);
+
         setPreferredSize(new Dimension(columns * cellSize, rows * cellSize));
         setOpaque(false);
         setBackground(new Color(0, 0, 0, 0));
         setFocusable(true);
         enablePainting();
-        markAllDirty();
     }
 
     private int activeLayer() {
@@ -102,39 +112,44 @@ class PixelCanvas extends javax.swing.JPanel {
         return Math.floorDiv(coordinate, cellSize);
     }
 
-    void setCurrentColor(Color color) {
+    public void setCurrentColor(Color color) {
         this.currentColor = color;
     }
 
-    Color getCurrentColor() {
+    public Color getCurrentColor() {
         return currentColor;
     }
-    void setStampUsesOwnColors(boolean value) {
+
+    public void setStampUsesOwnColors(boolean value) {
         this.stampUsesOwnColors = value;
         repaint();
     }
-    boolean isStampUsingOwnColors() { return stampUsesOwnColors; }
 
-    int getBrushSize() {
+    public boolean isStampUsingOwnColors() {
+        return stampUsesOwnColors;
+    }
+
+    public int getBrushSize() {
         return brushSize;
     }
 
-    void setBrushSize(int size) {
+    public void setBrushSize(int size) {
         int newSize = Math.max(1, size);
         if (newSize != this.brushSize) {
             this.brushSize = newSize;
-            if (brushChangeCallback != null) brushChangeCallback.accept(this.brushSize);
+            if (brushChangeCallback != null)
+                brushChangeCallback.accept(this.brushSize);
             if (hoverCol >= 0 && hoverRow >= 0) {
                 repaint();
             }
         }
     }
 
-    int getCellSize() {
+    public int getCellSize() {
         return cellSize;
     }
 
-    void setCellSize(int size) {
+    public void setCellSize(int size) {
         int newSize = Math.max(1, size);
         if (newSize != this.cellSize) {
             this.cellSize = newSize;
@@ -144,7 +159,7 @@ class PixelCanvas extends javax.swing.JPanel {
         }
     }
 
-    void clear() {
+    public void clear() {
         pushUndo();
         int layer = activeLayer();
         for (int r = 0; r < rows; r++) {
@@ -155,11 +170,11 @@ class PixelCanvas extends javax.swing.JPanel {
         if (stampSurface) {
             stampPristine = true;
         }
-        markAllDirty();
+        renderingEngine.markAllDirty();
         repaint();
     }
 
-    void fill(Color color) {
+    public void fill(Color color) {
         pushUndo();
         int layer = activeLayer();
         for (int r = 0; r < rows; r++) {
@@ -167,11 +182,11 @@ class PixelCanvas extends javax.swing.JPanel {
                 layers[layer][r][c] = color;
             }
         }
-        markAllDirty();
+        renderingEngine.markAllDirty();
         repaint();
     }
 
-    void adjustAll(UnaryOperator<Color> adjuster) {
+    public void adjustAll(UnaryOperator<Color> adjuster) {
         pushUndo();
         int layer = activeLayer();
         for (int r = 0; r < rows; r++) {
@@ -182,7 +197,7 @@ class PixelCanvas extends javax.swing.JPanel {
                 }
             }
         }
-        markAllDirty();
+        renderingEngine.markAllDirty();
         repaint();
     }
 
@@ -260,7 +275,7 @@ class PixelCanvas extends javax.swing.JPanel {
         addMouseWheelListener(adapter);
     }
 
-    private void paintAt(int x, int y) {
+    public void paintAt(int x, int y) {
         int column = toCell(x);
         int row = toCell(y);
         ToolMode mode = modeSupplier != null ? modeSupplier.get() : ToolMode.BRUSH;
@@ -287,7 +302,7 @@ class PixelCanvas extends javax.swing.JPanel {
                 Arrays.fill(layers[0][r], null);
             }
             stampPristine = false;
-            markAllDirty();
+            renderingEngine.markAllDirty();
         }
         applyBrush(column, row, mode);
         updateHover(column * cellSize, row * cellSize);
@@ -301,11 +316,12 @@ class PixelCanvas extends javax.swing.JPanel {
     private void applyBrush(int column, int row, ToolMode mode) {
         switch (mode) {
             case STAMP:
-                if (stampSupplier != null) applyStamp(column, row);
+                if (stampSupplier != null)
+                    applyStamp(column, row);
                 return;
             case FILL:
                 PixelOps.floodFill(layers[activeLayer()], row, column, currentColor);
-                markAllDirty();
+                renderingEngine.markAllDirty();
                 repaint();
                 return;
             case BLUR:
@@ -338,7 +354,7 @@ class PixelCanvas extends javax.swing.JPanel {
         int y = startRow * cellSize;
         int w = (endCol - startCol + 1) * cellSize;
         int h = (endRow - startRow + 1) * cellSize;
-        markDirty(startCol, startRow, endCol, endRow);
+        renderingEngine.markLayerDirty(activeLayer());
         repaint(new Rectangle(x, y, w, h));
     }
 
@@ -362,15 +378,18 @@ class PixelCanvas extends javax.swing.JPanel {
         for (int sr = 0; sr < stampRows; sr++) {
             for (int sc = 0; sc < stampCols; sc++) {
                 Color s = stamp[sr][sc];
-                if (s == null) continue;
+                if (s == null)
+                    continue;
                 int destCol = startCol + sc * scale;
                 int destRow = startRow + sr * scale;
                 for (int r = 0; r < scale; r++) {
                     int rr = destRow + r;
-                    if (rr < 0 || rr >= rows) continue;
+                    if (rr < 0 || rr >= rows)
+                        continue;
                     for (int c = 0; c < scale; c++) {
                         int cc = destCol + c;
-                        if (cc < 0 || cc >= columns) continue;
+                        if (cc < 0 || cc >= columns)
+                            continue;
                         layers[layer][rr][cc] = stampUsesOwnColors ? s : currentColor;
                     }
                 }
@@ -385,7 +404,7 @@ class PixelCanvas extends javax.swing.JPanel {
             int y = clipStartRow * cellSize;
             int w = (clipEndCol - clipStartCol + 1) * cellSize;
             int h = (clipEndRow - clipStartRow + 1) * cellSize;
-            markDirty(clipStartCol, clipStartRow, clipEndCol, clipEndRow);
+            renderingEngine.markLayerDirty(activeLayer());
             repaint(new Rectangle(x, y, w, h));
         }
     }
@@ -414,7 +433,7 @@ class PixelCanvas extends javax.swing.JPanel {
         if (column < 0 || column >= columns || row < 0 || row >= rows) {
             return;
         }
-        Color color = compositeAt(row, column);
+        Color color = renderingEngine.getCompositeColorAt(row, column);
         if (pickCallback != null) {
             pickCallback.accept(color);
         }
@@ -440,9 +459,10 @@ class PixelCanvas extends javax.swing.JPanel {
     }
 
     private void applyMove(int col, int row) {
-        if (moveState == null) return;
+        if (moveState == null)
+            return;
         PixelOps.applyMove(layers[activeLayer()], moveState, col, row);
-        markAllDirty();
+        renderingEngine.markAllDirty();
         repaint();
     }
 
@@ -461,9 +481,10 @@ class PixelCanvas extends javax.swing.JPanel {
     }
 
     private void applyRotate(int col, int row) {
-        if (!rotateActive || rotateState == null) return;
+        if (!rotateActive || rotateState == null)
+            return;
         PixelOps.applyRotate(layers[activeLayer()], rotateState, col, row);
-        markAllDirty();
+        renderingEngine.markAllDirty();
         repaint();
     }
 
@@ -478,8 +499,8 @@ class PixelCanvas extends javax.swing.JPanel {
         Graphics2D g2 = (Graphics2D) g.create();
         g2.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_NEAREST_NEIGHBOR);
         g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_OFF);
-        rebuildCompositeIfNeeded();
 
+        BufferedImage compositeImage = renderingEngine.getCompositeImage();
         if (compositeImage != null) {
             g2.drawImage(compositeImage, 0, 0, columns * cellSize, rows * cellSize, null);
         }
@@ -513,15 +534,18 @@ class PixelCanvas extends javax.swing.JPanel {
                     for (int sr = 0; sr < stampRows; sr++) {
                         for (int sc = 0; sc < stampCols; sc++) {
                             Color s = stamp[sr][sc];
-                            if (s == null) continue;
+                            if (s == null)
+                                continue;
                             int destCol = startCol + sc * scale;
                             int destRow = startRow + sr * scale;
                             for (int r = 0; r < scale; r++) {
                                 int rr = destRow + r;
-                                if (rr < 0 || rr >= rows) continue;
+                                if (rr < 0 || rr >= rows)
+                                    continue;
                                 for (int c = 0; c < scale; c++) {
                                     int cc = destCol + c;
-                                    if (cc < 0 || cc >= columns) continue;
+                                    if (cc < 0 || cc >= columns)
+                                        continue;
                                     g2.setColor(new Color(s.getRed(), s.getGreen(), s.getBlue(), 120));
                                     g2.fillRect(cc * cellSize, rr * cellSize, cellSize, cellSize);
                                 }
@@ -532,7 +556,8 @@ class PixelCanvas extends javax.swing.JPanel {
                     int y = Math.max(0, startRow) * cellSize;
                     int w = (Math.min(columns - 1, endCol) - Math.max(0, startCol) + 1) * cellSize;
                     int h = (Math.min(rows - 1, endRow) - Math.max(0, startRow) + 1) * cellSize;
-                    g2.setColor(new Color(PixelConstants.ACCENT.getRed(), PixelConstants.ACCENT.getGreen(), PixelConstants.ACCENT.getBlue(), 180));
+                    g2.setColor(new Color(PixelConstants.ACCENT.getRed(), PixelConstants.ACCENT.getGreen(),
+                            PixelConstants.ACCENT.getBlue(), 180));
                     g2.setStroke(new BasicStroke(2f));
                     g2.drawRect(x, y, w - 1, h - 1);
                 }
@@ -548,7 +573,8 @@ class PixelCanvas extends javax.swing.JPanel {
                 int w = (endCol - startCol + 1) * cellSize;
                 int h = (endRow - startRow + 1) * cellSize;
 
-                g2.setColor(new Color(PixelConstants.ACCENT.getRed(), PixelConstants.ACCENT.getGreen(), PixelConstants.ACCENT.getBlue(), 140));
+                g2.setColor(new Color(PixelConstants.ACCENT.getRed(), PixelConstants.ACCENT.getGreen(),
+                        PixelConstants.ACCENT.getBlue(), 140));
                 g2.setStroke(new BasicStroke(2f));
                 g2.drawRect(x, y, w - 1, h - 1);
             }
@@ -562,7 +588,8 @@ class PixelCanvas extends javax.swing.JPanel {
                 Color tintNext = new Color(100, 200, 255, 60); // cyan-ish, lighter
                 for (int idx = 0; idx < onions.length; idx++) {
                     Color[][] onion = onions[idx];
-                    if (onion == null) continue;
+                    if (onion == null)
+                        continue;
                     Color tint = (idx == 0) ? tintPrev : tintNext;
                     for (int r = clipStartRow; r <= clipEndRow; r++) {
                         for (int c = clipStartCol; c <= clipEndCol; c++) {
@@ -584,8 +611,9 @@ class PixelCanvas extends javax.swing.JPanel {
 
         // Stamp hint overlay
         if (stampSurface && stampPristine) {
-            g2.setColor(new Color(PixelConstants.TEXT.getRed(), PixelConstants.TEXT.getGreen(), PixelConstants.TEXT.getBlue(), 160));
-            String[] lines = {"DRAW", "STAMP", "HERE"};
+            g2.setColor(new Color(PixelConstants.TEXT.getRed(), PixelConstants.TEXT.getGreen(),
+                    PixelConstants.TEXT.getBlue(), 160));
+            String[] lines = { "DRAW", "STAMP", "HERE" };
             int lineHeight = 10 * 2; // approx using scale 2
             int totalHeight = lines.length * lineHeight;
             int startY = (rows * cellSize - totalHeight) / 2;
@@ -598,49 +626,15 @@ class PixelCanvas extends javax.swing.JPanel {
         g2.dispose();
     }
 
-    private Color compositeAt(int row, int col) {
-        int argb = compositeAtARGB(row, col);
-        if (argb == 0) return null;
-        return new Color(argb, true);
+    public BufferedImage toImage() {
+        return renderingEngine.toImage();
     }
 
-    private int compositeAtARGB(int row, int col) {
-        double outA = 0;
-        double outR = 0, outG = 0, outB = 0;
-        for (int l = layerCount - 1; l >= 0; l--) { // topmost index last painted
-            if (!layerVisiblePredicate.test(l)) continue;
-            Color c = layers[l][row][col];
-            if (c == null) continue;
-            double a = c.getAlpha() / 255.0;
-            double contrib = a * (1.0 - outA);
-            if (contrib <= 0) continue;
-            outR += c.getRed() * contrib;
-            outG += c.getGreen() * contrib;
-            outB += c.getBlue() * contrib;
-            outA += contrib;
-            if (outA >= 0.999) break;
-        }
-        if (outA <= 0) return 0;
-        int alpha = PixelConstants.clamp((int) Math.round(outA * 255.0));
-        int r = PixelConstants.clamp((int) Math.round(outR / outA));
-        int g = PixelConstants.clamp((int) Math.round(outG / outA));
-        int b = PixelConstants.clamp((int) Math.round(outB / outA));
-        return (alpha << 24) | (r << 16) | (g << 8) | b;
-    }
-
-    BufferedImage toImage() {
-        rebuildCompositeIfNeeded();
-        BufferedImage img = new BufferedImage(columns, rows, BufferedImage.TYPE_INT_ARGB);
-        int[] data = compositeImage.getRGB(0, 0, columns, rows, null, 0, columns);
-        img.setRGB(0, 0, columns, rows, data, 0, columns);
-        return img;
-    }
-
-    Color[][] getPixelsCopy() {
+    public Color[][] getPixelsCopy() {
         return getLayerCopy(activeLayer());
     }
 
-    Color[][] getLayerCopy(int layer) {
+    public Color[][] getLayerCopy(int layer) {
         int idx = Math.max(0, Math.min(layerCount - 1, layer));
         Color[][] copy = new Color[rows][columns];
         for (int r = 0; r < rows; r++) {
@@ -649,7 +643,7 @@ class PixelCanvas extends javax.swing.JPanel {
         return copy;
     }
 
-    Color[][][] getLayersCopy() {
+    public Color[][][] getLayersCopy() {
         Color[][][] copy = new Color[layerCount][rows][columns];
         for (int l = 0; l < layerCount; l++) {
             for (int r = 0; r < rows; r++) {
@@ -659,55 +653,72 @@ class PixelCanvas extends javax.swing.JPanel {
         return copy;
     }
 
-    void setLayers(Color[][][] data) {
-        if (data == null || data.length != layerCount) return;
+    public void setLayers(Color[][][] data) {
+        if (data == null || data.length != layerCount)
+            return;
         for (int l = 0; l < layerCount; l++) {
-            if (data[l].length != rows) continue;
+            if (data[l].length != rows)
+                continue;
             for (int r = 0; r < rows; r++) {
-                if (data[l][r].length != columns) continue;
+                if (data[l][r].length != columns)
+                    continue;
                 layers[l][r] = Arrays.copyOf(data[l][r], columns);
             }
         }
-        markAllDirty();
+        renderingEngine.markAllDirty();
         repaint();
     }
 
-    void setPixelDirect(int row, int col, Color color) {
-        if (row < 0 || row >= rows || col < 0 || col >= columns) return;
+    public void setPixelDirect(int row, int col, Color color) {
+        if (row < 0 || row >= rows || col < 0 || col >= columns)
+            return;
         layers[0][row][col] = color;
-        markDirty(col, row, col, row);
+        renderingEngine.markLayerDirty(0);
     }
 
-    void setLayer(int layer, Color[][] data) {
-        if (data == null) return;
+    public void setLayer(int layer, Color[][] data) {
+        if (data == null)
+            return;
         int idx = Math.max(0, Math.min(layerCount - 1, layer));
-        if (data.length != rows) return;
+        if (data.length != rows)
+            return;
         for (int r = 0; r < rows; r++) {
-            if (data[r].length != columns) return;
+            if (data[r].length != columns)
+                return;
         }
         for (int r = 0; r < rows; r++) {
             layers[idx][r] = Arrays.copyOf(data[r], columns);
         }
-        markAllDirty();
+        renderingEngine.markAllDirty();
         repaint();
     }
-    void swapLayers(int a, int b) {
-        if (a < 0 || b < 0 || a >= layerCount || b >= layerCount || a == b) return;
+
+    public void swapLayers(int a, int b) {
+        if (a < 0 || b < 0 || a >= layerCount || b >= layerCount || a == b)
+            return;
         pushUndo();
         for (int r = 0; r < rows; r++) {
             Color[] tmp = layers[a][r];
             layers[a][r] = layers[b][r];
             layers[b][r] = tmp;
         }
-        markAllDirty();
+        renderingEngine.markAllDirty();
         repaint();
     }
 
-    int getRows() { return rows; }
-    int getColumns() { return columns; }
-    int getLayerCount() { return layerCount; }
+    public int getRows() {
+        return rows;
+    }
 
-    void undo() {
+    public int getColumns() {
+        return columns;
+    }
+
+    public int getLayerCount() {
+        return layerCount;
+    }
+
+    public void undo() {
         if (undoListener != null) {
             // undo handled externally
             return;
@@ -724,11 +735,11 @@ class PixelCanvas extends javax.swing.JPanel {
                 System.arraycopy(prev[l][r], 0, layers[l][r], 0, columns);
             }
         }
-        markAllDirty();
+        renderingEngine.markAllDirty();
         repaint();
     }
 
-    void redo() {
+    public void redo() {
         if (undoListener != null) {
             // redo handled externally
             return;
@@ -744,7 +755,7 @@ class PixelCanvas extends javax.swing.JPanel {
                 System.arraycopy(next[l][r], 0, layers[l][r], 0, columns);
             }
         }
-        markAllDirty();
+        renderingEngine.markAllDirty();
         repaint();
     }
 
@@ -805,59 +816,18 @@ class PixelCanvas extends javax.swing.JPanel {
         int y = startRow * cellSize;
         int w = (endCol - startCol + 1) * cellSize;
         int h = (endRow - startRow + 1) * cellSize;
-        markDirty(startCol, startRow, endCol, endRow);
+        renderingEngine.markLayerDirty(activeLayer());
         repaint(new Rectangle(x, y, w, h));
     }
 
-    void blurMotion(double angleDegrees, int amount) {
+    public void blurMotion(double angleDegrees, int amount) {
         pushUndo();
         PixelOps.blurMotion(layers[activeLayer()], angleDegrees, amount);
-        markAllDirty();
+        renderingEngine.markAllDirty();
         repaint();
     }
 
-    private void initCompositeBuffer() {
-        compositeImage = new BufferedImage(columns, rows, BufferedImage.TYPE_INT_ARGB);
-    }
-
-    private void rebuildCompositeIfNeeded() {
-        if (compositeImage == null) {
-            initCompositeBuffer();
-            markAllDirty();
-        }
-        if (dirtyRect == null) return;
-        int startCol = Math.max(0, dirtyRect.x);
-        int startRow = Math.max(0, dirtyRect.y);
-        int endCol = Math.min(columns - 1, dirtyRect.x + dirtyRect.width - 1);
-        int endRow = Math.min(rows - 1, dirtyRect.y + dirtyRect.height - 1);
-        for (int r = startRow; r <= endRow; r++) {
-            for (int c = startCol; c <= endCol; c++) {
-                int argb = compositeAtARGB(r, c);
-                compositeImage.setRGB(c, r, argb);
-            }
-        }
-        dirtyRect = null;
-    }
-
-    private void markAllDirty() {
-        dirtyRect = new Rectangle(0, 0, columns, rows);
-    }
-
-    private void markDirty(int startCol, int startRow, int endCol, int endRow) {
-        startCol = Math.max(0, startCol);
-        startRow = Math.max(0, startRow);
-        endCol = Math.min(columns - 1, endCol);
-        endRow = Math.min(rows - 1, endRow);
-        if (endCol < startCol || endRow < startRow) return;
-        Rectangle r = new Rectangle(startCol, startRow, endCol - startCol + 1, endRow - startRow + 1);
-        if (dirtyRect == null) {
-            dirtyRect = r;
-        } else {
-            dirtyRect = dirtyRect.union(r);
-        }
-    }
-
-    void invalidateComposite() {
-        markAllDirty();
+    public void invalidateComposite() {
+        renderingEngine.invalidateComposite();
     }
 }

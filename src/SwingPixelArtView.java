@@ -9,7 +9,6 @@ import java.util.function.IntPredicate;
 import java.util.function.IntSupplier;
 import java.util.function.Supplier;
 
-
 public class SwingPixelArtView implements PixelArtView {
     private JFrame frame;
     private CanvasViewport canvasHolder;
@@ -42,7 +41,7 @@ public class SwingPixelArtView implements PixelArtView {
     private Runnable toggleOnionCallback;
 
     // Controllers
-    private PixelCanvas canvasController;
+    private IPixelCanvas canvasController;
     private ControlBar controlBarController;
     private TopBar topBarController;
     private ConsolePanel consoleController;
@@ -259,16 +258,19 @@ public class SwingPixelArtView implements PixelArtView {
         bindToolKey(root, KeyEvent.VK_M, ToolMode.MOVE);
         bindToolKey(root, KeyEvent.VK_R, ToolMode.ROTATE);
         bindActionKey(root, KeyEvent.VK_H, "flipH", () -> {
-            if (flipHCallback != null) flipHCallback.run();
+            if (flipHCallback != null)
+                flipHCallback.run();
         });
         bindActionKey(root, KeyEvent.VK_V, "flipV", () -> {
-            if (flipVCallback != null) flipVCallback.run();
+            if (flipVCallback != null)
+                flipVCallback.run();
         });
     }
 
     private void bindToolKey(JComponent root, int keyCode, ToolMode mode) {
         bindActionKey(root, keyCode, "tool_" + mode.name(), () -> {
-            if (toolSelectCallback != null) toolSelectCallback.accept(mode);
+            if (toolSelectCallback != null)
+                toolSelectCallback.accept(mode);
         });
     }
 

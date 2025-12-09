@@ -3,15 +3,15 @@ import java.awt.Dimension;
 import java.awt.LayoutManager;
 
 class CanvasViewport extends JPanel {
-    private PixelCanvas canvas;
+    private IPixelCanvas canvas;
     private int offsetX = 0;
     private int offsetY = 0;
 
-    CanvasViewport(PixelCanvas canvas) {
+    CanvasViewport(IPixelCanvas canvas) {
         this.canvas = canvas;
         setLayout(null);
         if (canvas != null) {
-            add(canvas);
+            add((java.awt.Component) canvas);
         }
         setFocusable(true);
         addMouseListener(new java.awt.event.MouseAdapter() {
@@ -22,13 +22,13 @@ class CanvasViewport extends JPanel {
         });
     }
 
-    void setCanvas(PixelCanvas newCanvas) {
+    void setCanvas(IPixelCanvas newCanvas) {
         if (canvas != null) {
-            remove(canvas);
+            remove((java.awt.Component) canvas);
         }
         canvas = newCanvas;
         if (canvas != null) {
-            add(canvas);
+            add((java.awt.Component) canvas);
         }
         offsetX = 0;
         offsetY = 0;
@@ -45,7 +45,7 @@ class CanvasViewport extends JPanel {
         int ch = pref.height;
         int x = (size.width - cw) / 2 + offsetX;
         int y = (size.height - ch) / 2 + offsetY;
-        canvas.setBounds(x, y, cw, ch);
+        ((java.awt.Component) canvas).setBounds(x, y, cw, ch);
         revalidate();
         repaint();
     }

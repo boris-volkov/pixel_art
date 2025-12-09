@@ -6,7 +6,6 @@ import java.util.function.IntPredicate;
 import java.util.function.IntSupplier;
 import java.util.function.Supplier;
 
-
 public interface PixelArtView {
     // Lifecycle
     void initialize();
@@ -43,8 +42,11 @@ public interface PixelArtView {
     void setBrushSizeCallback(IntConsumer callback);
 
     void setToolModeCallback(Supplier<ToolMode> callback);
+
     void setToolSelectCallback(Consumer<ToolMode> callback);
+
     void setFlipHorizontalCallback(Runnable callback);
+
     void setFlipVerticalCallback(Runnable callback);
 
     void setStampCallback(Supplier<Color[][]> callback);
@@ -58,12 +60,15 @@ public interface PixelArtView {
     void setPanBlockCallback(Supplier<Boolean> callback);
 
     void setUndoCallback(Runnable callback);
+
     void setRedoCallback(Runnable callback);
+
     void setFrameStepCallback(IntConsumer callback);
+
     void setToggleOnionCallback(Runnable callback);
 
     // Controllers
-    void setCanvasController(Object canvasController); // PixelCanvas
+    void setCanvasController(Object canvasController); // IPixelCanvas
 
     void setControlBarController(Object controlBarController); // ControlBar
 

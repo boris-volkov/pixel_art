@@ -4,12 +4,11 @@ import java.awt.Toolkit;
 import java.io.IOException;
 import javax.swing.Timer;
 
-
 public class PixelArtController {
     private final PixelArtModel model;
     private final PixelArtView view;
     private PixelArtFileHandler fileHandler;
-    private PixelCanvas canvas;
+    private IPixelCanvas canvas;
     private final java.util.Deque<Color[][][]> undoStack = new java.util.ArrayDeque<>();
     private final java.util.Deque<Color[][][]> redoStack = new java.util.ArrayDeque<>();
     private static final int UNDO_LIMIT = 30;
@@ -90,59 +89,139 @@ public class PixelArtController {
     private void buildControlBar() {
         ControlBar.Host host = new ControlBar.Host() {
             @Override
-            public int getRed() { return model.getColorState().getRed(); }
+            public int getRed() {
+                return model.getColorState().getRed();
+            }
+
             @Override
-            public int getGreen() { return model.getColorState().getGreen(); }
+            public int getGreen() {
+                return model.getColorState().getGreen();
+            }
+
             @Override
-            public int getBlue() { return model.getColorState().getBlue(); }
+            public int getBlue() {
+                return model.getColorState().getBlue();
+            }
+
             @Override
-            public int getHueDegrees() { return model.getColorState().getHue(); }
+            public int getHueDegrees() {
+                return model.getColorState().getHue();
+            }
+
             @Override
-            public int getSaturationPercent() { return model.getColorState().getSaturation(); }
+            public int getSaturationPercent() {
+                return model.getColorState().getSaturation();
+            }
+
             @Override
-            public int getBrightnessPercent() { return model.getColorState().getBrightness(); }
+            public int getBrightnessPercent() {
+                return model.getColorState().getBrightness();
+            }
+
             @Override
-            public int getBrushSize() { return model.getBrushSize(); }
+            public int getBrushSize() {
+                return model.getBrushSize();
+            }
+
             @Override
-            public int getActiveLayer() { return model.getActiveLayer(); }
+            public int getActiveLayer() {
+                return model.getActiveLayer();
+            }
+
             @Override
-            public int computeMaxCellSizeForScreen() { return PixelArtController.this.computeMaxCellSizeForScreen(); }
+            public int computeMaxCellSizeForScreen() {
+                return PixelArtController.this.computeMaxCellSizeForScreen();
+            }
+
             @Override
-            public int getCanvasCellSize() { return model.getCanvasCellSize(); }
+            public int getCanvasCellSize() {
+                return model.getCanvasCellSize();
+            }
+
             @Override
-            public void setRed(int v) { setRedChannel(v); }
+            public void setRed(int v) {
+                setRedChannel(v);
+            }
+
             @Override
-            public void setGreen(int v) { setGreenChannel(v); }
+            public void setGreen(int v) {
+                setGreenChannel(v);
+            }
+
             @Override
-            public void setBlue(int v) { setBlueChannel(v); }
+            public void setBlue(int v) {
+                setBlueChannel(v);
+            }
+
             @Override
-            public void setHueDegrees(int v) { setHue(v); }
+            public void setHueDegrees(int v) {
+                setHue(v);
+            }
+
             @Override
-            public void setSaturationPercent(int v) { setSaturation(v); }
+            public void setSaturationPercent(int v) {
+                setSaturation(v);
+            }
+
             @Override
-            public void setBrightnessPercent(int v) { setBrightness(v); }
+            public void setBrightnessPercent(int v) {
+                setBrightness(v);
+            }
+
             @Override
-            public void setBrushSize(int v) { PixelArtController.this.setBrushSize(v); }
+            public void setBrushSize(int v) {
+                PixelArtController.this.setBrushSize(v);
+            }
+
             @Override
-            public void setCanvasCellSize(int v) { setCanvasCellSizeValue(v); }
+            public void setCanvasCellSize(int v) {
+                setCanvasCellSizeValue(v);
+            }
+
             @Override
-            public void setToolMode(ToolMode mode) { PixelArtController.this.selectTool(mode); }
+            public void setToolMode(ToolMode mode) {
+                PixelArtController.this.selectTool(mode);
+            }
+
             @Override
-            public ToolMode getToolMode() { return model.getToolMode(); }
+            public ToolMode getToolMode() {
+                return model.getToolMode();
+            }
+
             @Override
-            public void setActiveLayer(int idx) { PixelArtController.this.setActiveLayer(idx); }
+            public void setActiveLayer(int idx) {
+                PixelArtController.this.setActiveLayer(idx);
+            }
+
             @Override
-            public void toggleLayerVisibility(int idx) { PixelArtController.this.toggleLayerVisibility(idx); }
+            public void toggleLayerVisibility(int idx) {
+                PixelArtController.this.toggleLayerVisibility(idx);
+            }
+
             @Override
-            public void swapLayerUp(int idx) { PixelArtController.this.swapLayerUp(idx); }
+            public void swapLayerUp(int idx) {
+                PixelArtController.this.swapLayerUp(idx);
+            }
+
             @Override
-            public PixelCanvas getCanvas() { return canvas; }
+            public PixelCanvas getCanvas() {
+                return (PixelCanvas) canvas;
+            }
+
             @Override
-            public Color currentBrushColor() { return model.getCurrentBrushColor(); }
+            public Color currentBrushColor() {
+                return model.getCurrentBrushColor();
+            }
+
             @Override
-            public String getLayerName(int idx) { return model.getLayerName(idx); }
+            public String getLayerName(int idx) {
+                return model.getLayerName(idx);
+            }
+
             @Override
-            public boolean isLayerVisible(int idx) { return model.isLayerVisible(idx); }
+            public boolean isLayerVisible(int idx) {
+                return model.isLayerVisible(idx);
+            }
         };
         controlBar = new ControlBar(host);
         view.setControlBarController(controlBar);
@@ -210,25 +289,58 @@ public class PixelArtController {
     private void buildAnimationPanel() {
         AnimationPanel.Host host = new AnimationPanel.Host() {
             @Override
-            public boolean isPlaying() { return model.isPlaying(); }
+            public boolean isPlaying() {
+                return model.isPlaying();
+            }
+
             @Override
-            public boolean isOnionEnabled() { return model.isOnionEnabled(); }
+            public boolean isOnionEnabled() {
+                return model.isOnionEnabled();
+            }
+
             @Override
-            public int frameCount() { return model.getLayerFrames()[model.getActiveLayer()].size(); }
+            public int frameCount() {
+                return model.getLayerFrames()[model.getActiveLayer()].size();
+            }
+
             @Override
-            public int currentFrameIndex() { return model.getCurrentFrameIndex()[model.getActiveLayer()]; }
+            public int currentFrameIndex() {
+                return model.getCurrentFrameIndex()[model.getActiveLayer()];
+            }
+
             @Override
-            public void togglePlayback() { PixelArtController.this.togglePlayback(); }
+            public void togglePlayback() {
+                PixelArtController.this.togglePlayback();
+            }
+
             @Override
-            public void toggleOnion() { PixelArtController.this.toggleOnion(); }
+            public void toggleOnion() {
+                PixelArtController.this.toggleOnion();
+            }
+
             @Override
-            public void addBlankFrame() { PixelArtController.this.addBlankFrame(); repaintTimeline(); }
+            public void addBlankFrame() {
+                PixelArtController.this.addBlankFrame();
+                repaintTimeline();
+            }
+
             @Override
-            public void deleteCurrentFrame() { PixelArtController.this.deleteCurrentFrame(); repaintTimeline(); }
+            public void deleteCurrentFrame() {
+                PixelArtController.this.deleteCurrentFrame();
+                repaintTimeline();
+            }
+
             @Override
-            public void duplicateCurrentFrame() { PixelArtController.this.duplicateCurrentFrame(); repaintTimeline(); }
+            public void duplicateCurrentFrame() {
+                PixelArtController.this.duplicateCurrentFrame();
+                repaintTimeline();
+            }
+
             @Override
-            public void selectFrame(int index) { PixelArtController.this.selectFrame(index); repaintTimeline(); }
+            public void selectFrame(int index) {
+                PixelArtController.this.selectFrame(index);
+                repaintTimeline();
+            }
         };
         animationPanel = new AnimationPanel(host);
         view.setAnimationController(animationPanel);
@@ -259,87 +371,88 @@ public class PixelArtController {
                 }
                 case "resolution" -> view.setConsoleStatus(model.getColumns() + "x" + model.getRows());
                 case "help" -> {
-                    view.setConsoleStatus("Commands: new | load | save | save-sequence | save-gif | save-project | load-project | animate | background | resolution | exit");
+                    view.setConsoleStatus(
+                            "Commands: new | load | save | save-sequence | save-gif | save-project | load-project | animate | background | resolution | exit");
                 }
-            case "animate" -> {
-                view.showAnimationPanel(true);
-                repaintTimeline();
-                view.setConsoleStatus("Animation panel open");
-            }
-            case "save" -> {
-                if (parts.length < 2) {
-                    view.setConsoleStatus("Usage: save <file.png>");
-                    break;
+                case "animate" -> {
+                    view.showAnimationPanel(true);
+                    repaintTimeline();
+                    view.setConsoleStatus("Animation panel open");
                 }
-                try {
-                    fileHandler.saveImage(parts[1]);
-                    view.setConsoleStatus("Saved " + parts[1]);
-                } catch (IOException ex) {
-                    view.setConsoleStatus("Save failed: " + ex.getMessage());
+                case "save" -> {
+                    if (parts.length < 2) {
+                        view.setConsoleStatus("Usage: save <file.png>");
+                        break;
+                    }
+                    try {
+                        fileHandler.saveImage(parts[1]);
+                        view.setConsoleStatus("Saved " + parts[1]);
+                    } catch (IOException ex) {
+                        view.setConsoleStatus("Save failed: " + ex.getMessage());
+                    }
                 }
-            }
-            case "save-sequence" -> {
-                if (parts.length < 2) {
-                    view.setConsoleStatus("Usage: save-sequence <base.png>");
-                    break;
+                case "save-sequence" -> {
+                    if (parts.length < 2) {
+                        view.setConsoleStatus("Usage: save-sequence <base.png>");
+                        break;
+                    }
+                    try {
+                        fileHandler.saveSequence(parts[1]);
+                        view.setConsoleStatus("Saved sequence for " + parts[1]);
+                    } catch (IOException ex) {
+                        view.setConsoleStatus("Save-seq failed: " + ex.getMessage());
+                    }
                 }
-                try {
-                    fileHandler.saveSequence(parts[1]);
-                    view.setConsoleStatus("Saved sequence for " + parts[1]);
-                } catch (IOException ex) {
-                    view.setConsoleStatus("Save-seq failed: " + ex.getMessage());
-                }
-            }
                 case "save-gif" -> {
                     if (parts.length < 2) {
                         view.setConsoleStatus("Usage: save-gif <file.gif>");
                         break;
                     }
-                try {
-                    fileHandler.saveGif(parts[1], model.getFrameRate());
-                    view.setConsoleStatus("GIF saved to " + parts[1]);
-                } catch (IOException ex) {
-                    view.setConsoleStatus("Save-gif failed: " + ex.getMessage());
+                    try {
+                        fileHandler.saveGif(parts[1], model.getFrameRate());
+                        view.setConsoleStatus("GIF saved to " + parts[1]);
+                    } catch (IOException ex) {
+                        view.setConsoleStatus("Save-gif failed: " + ex.getMessage());
+                    }
                 }
-            }
-            case "save-project" -> {
-                if (parts.length < 2) {
-                    view.setConsoleStatus("Usage: save-project <file>");
-                    break;
+                case "save-project" -> {
+                    if (parts.length < 2) {
+                        view.setConsoleStatus("Usage: save-project <file>");
+                        break;
+                    }
+                    try {
+                        fileHandler.saveProject(parts[1]);
+                        view.setConsoleStatus("Project saved to " + parts[1]);
+                    } catch (IOException ex) {
+                        view.setConsoleStatus("Save-project failed: " + ex.getMessage());
+                    }
                 }
-                try {
-                    fileHandler.saveProject(parts[1]);
-                    view.setConsoleStatus("Project saved to " + parts[1]);
-                } catch (IOException ex) {
-                    view.setConsoleStatus("Save-project failed: " + ex.getMessage());
+                case "load" -> {
+                    if (parts.length < 2) {
+                        view.setConsoleStatus("Usage: load <file.png>");
+                        break;
+                    }
+                    try {
+                        fileHandler.loadImage(parts[1], this);
+                        view.setConsoleStatus("Loaded " + parts[1]);
+                        repaintTimeline();
+                    } catch (IOException ex) {
+                        view.setConsoleStatus("Load failed: " + ex.getMessage());
+                    }
                 }
-            }
-            case "load" -> {
-                if (parts.length < 2) {
-                    view.setConsoleStatus("Usage: load <file.png>");
-                    break;
+                case "load-project" -> {
+                    if (parts.length < 2) {
+                        view.setConsoleStatus("Usage: load-project <file>");
+                        break;
+                    }
+                    try {
+                        fileHandler.loadProject(parts[1], this);
+                        view.setConsoleStatus("Project loaded from " + parts[1]);
+                        repaintTimeline();
+                    } catch (IOException | ClassNotFoundException ex) {
+                        view.setConsoleStatus("Load-project failed: " + ex.getMessage());
+                    }
                 }
-                try {
-                    fileHandler.loadImage(parts[1], this);
-                    view.setConsoleStatus("Loaded " + parts[1]);
-                    repaintTimeline();
-                } catch (IOException ex) {
-                    view.setConsoleStatus("Load failed: " + ex.getMessage());
-                }
-            }
-            case "load-project" -> {
-                if (parts.length < 2) {
-                    view.setConsoleStatus("Usage: load-project <file>");
-                    break;
-                }
-                try {
-                    fileHandler.loadProject(parts[1], this);
-                    view.setConsoleStatus("Project loaded from " + parts[1]);
-                    repaintTimeline();
-                } catch (IOException | ClassNotFoundException ex) {
-                    view.setConsoleStatus("Load-project failed: " + ex.getMessage());
-                }
-            }
                 case "background" -> {
                     if (parts.length < 4) {
                         view.setConsoleStatus("Usage: background <r> <g> <b>");
@@ -486,7 +599,8 @@ public class PixelArtController {
     }
 
     public void resampleCanvas(int factor) {
-        if (factor <= 1) return;
+        if (factor <= 1)
+            return;
         recordUndoSnapshot();
         model.saveCurrentFrames();
         int oldRows = model.getRows();
@@ -596,7 +710,8 @@ public class PixelArtController {
     }
 
     private void selectTool(ToolMode mode) {
-        if (mode == null) return;
+        if (mode == null)
+            return;
         model.setToolMode(mode);
         applyBrushSizeToCanvases(model.getBrushSize());
         if (controlBar != null) {
@@ -810,7 +925,8 @@ public class PixelArtController {
         boolean[] animated = model.getAnimatedLayers();
         for (int l = 0; l < model.getLayerCount(); l++) {
             int len = model.getLayerFrames()[l].size();
-            if (len == 0) continue;
+            if (len == 0)
+                continue;
             if (animated != null && l < animated.length && !animated[l]) {
                 continue;
             }
@@ -827,9 +943,11 @@ public class PixelArtController {
     private void syncOtherLayersToActive(int activeIndex) {
         int[] idx = model.getCurrentFrameIndex();
         for (int l = 0; l < model.getLayerCount(); l++) {
-            if (l == model.getActiveLayer()) continue;
+            if (l == model.getActiveLayer())
+                continue;
             int len = model.getLayerFrames()[l].size();
-            if (len == 0) continue;
+            if (len == 0)
+                continue;
             idx[l] = activeIndex % len;
         }
         model.setCurrentFrameIndex(idx);
@@ -869,7 +987,8 @@ public class PixelArtController {
             return null;
         int active = model.getActiveLayer();
         var frames = model.getLayerFrames()[active];
-        if (frames == null || frames.size() < 2) return null;
+        if (frames == null || frames.size() < 2)
+            return null;
         int idx = Math.max(0, Math.min(model.getCurrentFrameIndex()[active], frames.size() - 1));
         int prevIdx = (idx - 1 + frames.size()) % frames.size();
         int nextIdx = (idx + 1) % frames.size();

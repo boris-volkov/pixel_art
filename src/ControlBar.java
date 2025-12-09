@@ -10,35 +10,60 @@ import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
 import java.util.List;
 
-
 class ControlBar extends JComponent {
     interface Host {
         int getRed();
+
         int getGreen();
+
         int getBlue();
+
         int getHueDegrees();
+
         int getSaturationPercent();
+
         int getBrightnessPercent();
+
         int getBrushSize();
+
         int getActiveLayer();
+
         int computeMaxCellSizeForScreen();
+
         int getCanvasCellSize();
+
         void setRed(int v);
+
         void setGreen(int v);
+
         void setBlue(int v);
+
         void setHueDegrees(int v);
+
         void setSaturationPercent(int v);
+
         void setBrightnessPercent(int v);
+
         void setBrushSize(int v);
+
         void setCanvasCellSize(int v);
+
         void setToolMode(ToolMode mode);
+
         ToolMode getToolMode();
+
         void setActiveLayer(int idx);
+
         void toggleLayerVisibility(int idx);
+
         void swapLayerUp(int idx);
+
         PixelCanvas getCanvas();
+
         Color currentBrushColor();
+
         String getLayerName(int idx);
+
         boolean isLayerVisible(int idx);
     }
 
@@ -146,45 +171,70 @@ class ControlBar extends JComponent {
                 }, true)
         };
         visButtons = new ActionButton[] {
-                new ActionButton("V", () -> { app.toggleLayerVisibility(0); repaint(); }, true),
-                new ActionButton("V", () -> { app.toggleLayerVisibility(1); repaint(); }, true),
-                new ActionButton("V", () -> { app.toggleLayerVisibility(2); repaint(); }, true)
+                new ActionButton("V", () -> {
+                    app.toggleLayerVisibility(0);
+                    repaint();
+                }, true),
+                new ActionButton("V", () -> {
+                    app.toggleLayerVisibility(1);
+                    repaint();
+                }, true),
+                new ActionButton("V", () -> {
+                    app.toggleLayerVisibility(2);
+                    repaint();
+                }, true)
         };
         moveUpButtons = new ActionButton[] {
-                new ActionButton("^", () -> { app.swapLayerUp(0); repaint(); }, true),
-                new ActionButton("^", () -> { app.swapLayerUp(1); repaint(); }, true),
-                new ActionButton("^", () -> { app.swapLayerUp(2); repaint(); }, true)
+                new ActionButton("^", () -> {
+                    app.swapLayerUp(0);
+                    repaint();
+                }, true),
+                new ActionButton("^", () -> {
+                    app.swapLayerUp(1);
+                    repaint();
+                }, true),
+                new ActionButton("^", () -> {
+                    app.swapLayerUp(2);
+                    repaint();
+                }, true)
         };
         buttons = List.of(
                 new ActionButton("Fill", () -> app.getCanvas().fill(app.currentBrushColor()), true),
                 new ActionButton("Clear", () -> app.getCanvas().clear(), true),
                 new ActionButton("C-",
                         () -> app.getCanvas()
-                                .adjustAll(color -> PixelConstants.adjustChannel(color, PixelConstants.COLOR_STEP, 0, 0)),
+                                .adjustAll(
+                                        color -> PixelConstants.adjustChannel(color, PixelConstants.COLOR_STEP, 0, 0)),
                         false),
                 new ActionButton("C+",
                         () -> app.getCanvas()
-                                .adjustAll(color -> PixelConstants.adjustChannel(color, -PixelConstants.COLOR_STEP, 0, 0)),
+                                .adjustAll(
+                                        color -> PixelConstants.adjustChannel(color, -PixelConstants.COLOR_STEP, 0, 0)),
                         false),
                 new ActionButton("M-",
                         () -> app.getCanvas()
-                                .adjustAll(color -> PixelConstants.adjustChannel(color, 0, PixelConstants.COLOR_STEP, 0)),
+                                .adjustAll(
+                                        color -> PixelConstants.adjustChannel(color, 0, PixelConstants.COLOR_STEP, 0)),
                         false),
                 new ActionButton("M+",
                         () -> app.getCanvas()
-                                .adjustAll(color -> PixelConstants.adjustChannel(color, 0, -PixelConstants.COLOR_STEP, 0)),
+                                .adjustAll(
+                                        color -> PixelConstants.adjustChannel(color, 0, -PixelConstants.COLOR_STEP, 0)),
                         false),
                 new ActionButton("Y-",
                         () -> app.getCanvas()
-                                .adjustAll(color -> PixelConstants.adjustChannel(color, 0, 0, PixelConstants.COLOR_STEP)),
+                                .adjustAll(
+                                        color -> PixelConstants.adjustChannel(color, 0, 0, PixelConstants.COLOR_STEP)),
                         false),
                 new ActionButton("Y+",
                         () -> app.getCanvas()
-                                .adjustAll(color -> PixelConstants.adjustChannel(color, 0, 0, -PixelConstants.COLOR_STEP)),
+                                .adjustAll(
+                                        color -> PixelConstants.adjustChannel(color, 0, 0, -PixelConstants.COLOR_STEP)),
                         false),
                 new ActionButton("B-",
                         () -> app.getCanvas()
-                                .adjustAll(color -> PixelConstants.adjustBrightness(color, -PixelConstants.BRIGHT_STEP)),
+                                .adjustAll(
+                                        color -> PixelConstants.adjustBrightness(color, -PixelConstants.BRIGHT_STEP)),
                         false),
                 new ActionButton("B+",
                         () -> app.getCanvas()
@@ -425,7 +475,8 @@ class ControlBar extends JComponent {
     }
 
     private SliderControl findSlider(int x, int y) {
-        for (SliderControl s : List.of(redSlider, greenSlider, blueSlider, hueSlider, satSlider, valSlider, brushSlider, zoomSlider)) {
+        for (SliderControl s : List.of(redSlider, greenSlider, blueSlider, hueSlider, satSlider, valSlider, brushSlider,
+                zoomSlider)) {
             if (s.track != null && s.track.contains(x, y)) {
                 return s;
             }
@@ -454,7 +505,8 @@ class ControlBar extends JComponent {
 
     private ActionButton findButtonAt(int x, int y) {
         // Prioritize slider +/- so they aren't shadowed by nearby controls
-        for (SliderControl s : List.of(redSlider, greenSlider, blueSlider, hueSlider, satSlider, valSlider, brushSlider, zoomSlider)) {
+        for (SliderControl s : List.of(redSlider, greenSlider, blueSlider, hueSlider, satSlider, valSlider, brushSlider,
+                zoomSlider)) {
             for (ActionButton b : List.of(s.minus, s.plus)) {
                 if (b.bounds != null && b.bounds.contains(x, y)) {
                     return b;
@@ -509,7 +561,7 @@ class ControlBar extends JComponent {
     private Color themedButtonColor(ActionButton button, String label, boolean accent) {
         if (isActiveTool(button) || isActiveLayer(button)) {
             if (isActiveTool(button)) {
-            return PixelConstants.MAGENTA_BTN; // highlight active tool
+                return PixelConstants.MAGENTA_BTN; // highlight active tool
             }
             return PixelConstants.ACCENT;
         }
